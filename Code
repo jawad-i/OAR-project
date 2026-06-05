@@ -1,0 +1,123 @@
+#include <Servo.h>
+
+#define servo_pin 3
+#define ultrasonic_sensor_trig 11
+#define ultrasonic_sensor_echo 12
+#define max_regular_motor_speed 255
+#define max_motor_adjust_speed 150
+#define distance_to_check 30
+
+
+int rightMotorPin1 = 7;
+int rightMotorPin2 = 8;
+int leftMotorPin1 = 9;
+int leftMotorPin2 = 10;
+int enableRightMotor = 5;  
+int enableLeftMotor = 6;  
+
+Servo myServo;
+
+
+long readUltrasonic() {
+  digitalWrite(ultrasonic_sensor_trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(ultrasonic_sensor_trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(ultrasonic_sensor_trig, LOW);
+
+  long duration = pulseIn(ultrasonic_sensor_echo, HIGH, 30000);
+  long distance = duration * 0.034 / 2; 
+  return distance;
+}
+
+
+void rotateMotor(int rightMotorSpeed, int leftMotorSpeed) {
+  
+  if (rightMotorSpeed < 0) {
+    digitalWrite(rightMotorPin1, LOW);
+    digitalWrite(rightMotorPin2, HIGH);
+    rightMotorSpeed = -rightMotorSpeed;
+  } else {
+    digitalWrite(rightMotorPin1, HIGH);
+    digitalWrite(rightMotorPin2, LOW);
+  }
+  analogWrite(enableRightMotor, constrain(rightMotorSpeed, 0, 255));
+
+  
+  if (leftMotorSpeed < 0) {
+    digitalWrite(leftMotorPin1, LOW);
+    digitalWrite(leftMotorPin2, HIGH);
+    leftMotorSpeed = -leftMotorSpeed;
+  } else {
+    digitalWrite(leftMotorPin1, HIGH);
+    digitalWrite(leftMotorPin2, LOW);
+  }
+  analogWrite(enableLeftMotor, constrain(leftMotorSpeed, 0, 255));
+}
+
+
+void setup() {
+  pinMode(rightMotorPin1, OUTPUT);
+  pinMode(rightMotorPin2, OUTPUT);
+  pinMode(leftMotorPin1, OUTPUT);
+  pinMode(leftMotorPin2, OUTPUT);
+  pinMode(enableRightMotor, OUTPUT);
+  pinMode(enableLeftMotor, OUTPUT);
+
+  pinMode(ultrasonic_sensor_trig, OUTPUT);
+  pinMode(ultrasonic_sensor_echo, INPUT);
+
+  myServo.attach(servo_pin);
+  myServo.write(90);
+  rotateMotor(0, 0);
+}
+
+
+void loop() {
+  int distance = readUltrasonic();
+
+  if (distance > 0 && distance < distance_to_check) {
+    rotateMotor(0, 0);
+    delay(500);
+
+    rotateMotor(-max_motor_adjust_speed, -max_motor_adjust_speed);
+    delay(400);
+
+    rotateMotor(0, 0);
+    delay(500);
+
+    myServo.write(180);
+    delay(300);
+    int distanceLeft = readUltrasonic();
+
+    myServo.write(0);
+    delay(300); 
+    int distanceRight = readUltrasonic();
+
+    myServo.write(90);
+    delay(300);
+
+    if (distanceLeft == 0) {
+      rotateMotor(max_motor_adjust_speed, -max_motor_adjust_speed);
+      delay(200);
+    }
+    else if (distanceRight == 0) {
+      rotateMotor(-max_motor_adjust_speed, max_motor_adjust_speed);
+      delay(200);
+    }
+    else if (distanceLeft >= distanceRight) {
+      rotateMotor(max_motor_adjust_speed, -max_motor_adjust_speed);
+      delay(200);
+    }
+    else {
+      rotateMotor(-max_motor_adjust_speed, max_motor_adjust_speed);
+      delay(200);
+    }
+
+    rotateMotor(0, 0);
+    delay(200);
+  }
+  else {
+    rotateMotor(max_regular_motor_speed, max_regular_motor_speed);
+  }
+}
